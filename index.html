@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>بازی حدس عدد 🎮</title>
+  <style>
+    :root{
+      --bg:#f5d67a;
+      --card:#fff7e6;
+      --text:#2b2b2b;
+      --accent:#0f9d58;
+      --accent2:#ff7f11;
+      --info:#4285f4;
+      --danger:#d93025;
+      --warnBg:#fff9c4;
+      --warnText:#f57f17;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Vazirmatn, IRANSans, Segoe UI, Roboto, sans-serif;
+      background:var(--bg);
+      display:flex;justify-content:center;align-items:center;min-height:100vh;
+      color:var(--text);
+    }
+    .container{display:flex;gap:20px;max-width:1000px;width:100%;padding:16px}
+    .game{
+      flex:2;background:var(--card);border-radius:16px;padding:20px;
+      box-shadow:0 8px 20px rgba(0,0,0,.2);position:relative;overflow:hidden;
+    }
+    .sidebar{
+      flex:1;background:#fff;border-radius:16px;padding:12px;
+      box-shadow:0 6px 16px rgba(0,0,0,.15);
+    }
+    .title{text-align:center;font-size:22px;font-weight:700}
+    .subtitle{text-align:center;color:#444;margin:8px 0 10px}
+    .topbar{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px}
+    .hearts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+    .heart{font-size:24px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15));transition:.2s}
+    .heart.dead{opacity:.28;transform:scale(.85)}
+    .btn{
+      border:none;border-radius:10px;cursor:pointer;font-size:16px;
+      padding:10px 14px;box-shadow:0 6px 16px rgba(0,0,0,.2);display:inline-flex;align-items:center;gap:8px
+    }
+    .btn-buy{background:var(--accent2);color:#fff;font-size:14px}
+    .btn-settings{background:var(--info);color:#fff;font-size:14px}
+    .inputRow{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+    input[type="number"]{
+      width:100%;height:50px;font-size:18px;border-radius:10px;border:2px solid #ccc;padding:0 12px
+    }
+    .btn-guess{background:var(--accent);color:#fff;width:100%;height:54px;font-size:22px}
+    .status{
+      margin-top:12px;padding:12px;border-radius:10px;background:#fff;border:1px dashed #ddd;min-height:44px;line-height:1.6
+    }
+    .status.good{background:#e6ffe6;color:var(--accent)}
+    .status.bad{background:#ffe6e6;color:var(--danger)}
+    .status.warn{background:var(--warnBg);color:var(--warnText)}
+    .footer{margin-top:10px;text-align:center}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#f0f0f0;margin:4px;font-size:12px}
+    ul{padding-right:20px;margin:8px 0}
+    #settingsPanel{
+      display:none;margin-top:14px;padding:12px;background:#fff;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.1)
+    }
+    #settingsPanel h3{margin:0 0 8px}
+    #settingsPanel input{margin-top:8px;height:40px;border:2px solid #ddd;border-radius:10px;padding:0 10px}
+    #restartBtn{display:none;background:var(--danger);color:#fff;width:100%;font-size:20px;margin-top:12px}
+    /* زیبایی اضافه */
+    .glow{box-shadow:0 0 0 rgba(0,0,0,0);animation:glow 1.2s ease-in-out infinite alternate}
+    @keyframes glow{from{box-shadow:0 0 6px rgba(15,157,88,.3)} to{box-shadow:0 0 16px rgba(15,157,88,.55)}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <main class="game" id="gameArea">
+      <div class="title">✨ یه عدد بین 1 تا 2500 حدس بزن ✨</div>
+      <div class="subtitle">هر حدس، یکی از قلب‌ها کم می‌کنه. نزدیک‌تر می‌شی، راهنمایی می‌گیری!</div>
+
+      <!-- قلب‌ها بالای صفحه -->
+      <div class="topbar">
+        <div id="hearts" class="hearts" aria-label="قلب‌ها"></div>
+      </div>
+
+      <!-- دکمه‌های کوچک بالا: خرید قلب چپ، تنظیمات راست -->
+      <div class="topbar" style="justify-content:space-between">
+        <button id="buyBtn" class="btn btn-buy" title="فقط ۲ بار">💖 خرید قلب</button>
+        <button id="settingsBtn" class="btn btn-settings">⚙️ تنظیمات</button>
+      </div>
+
+      <!-- ورودی و دکمه حدس بزرگ پایین -->
+      <div class="inputRow">
+        <input id="guessInput" type="number" min="1" max="2500" placeholder="حدس شما" />
+        <button id="guessBtn" class="btn btn-guess glow">🚀 حدس بزن 🚀</button>
+      </div>
+
+      <div id="status" class="status"></div>
+
+      <div class="footer">
+        <span class="pill">حداقل: <b id="minHint">1</b></span>
+        <span class="pill">حداکثر: <b id="maxHint">2500</b></span>
+        <span class="pill">حدس‌ها: <b id="tries">0</b></span>
+        <span class="pill">امتیاز: <b id="score">0</b></span>
+        <span class="pill">خرید قلب: <b id="buyCountView">0/2</b></span>
+      </div>
+
+      <button id="restartBtn" class="btn">🔄 شروع دوباره</button>
+
+      <div id="settingsPanel">
+        <h3>توضیحات</h3>
+        <p>این بازی توسط <b>پارسا مجرد</b> ساخته شده<br>کمک دبیران: استاد شاهمرادی و استاد طیب</p>
+        <h3>کد جایزه</h3>
+        <input id="bonusInput" type="text" placeholder="کد جایزه رو وارد کن (مثلاً parsa)" />
+      </div>
+    </main>
+
+    <aside class="sidebar">
+      <b>حدس‌های شما:</b>
+      <ul id="guesses"></ul>
+      <div class="pill">تعداد حدس‌ها: <b id="guessCountRight">0</b></div>
+    </aside>
+  </div>
+
+  <script>
+    // ثابت‌ها
+    const MAX = 2500;
+    const START_LIVES = 11;
+
+    // متغیرهای بازی
+    let target, lives, tries, minHint, maxHint, finished, buyCount, score;
+
+    // عناصر
+    const heartsEl = document.getElementById('hearts');
+    const guessInput = document.getElementById('guessInput');
+    const guessBtn = document.getElementById('guessBtn');
+    const buyBtn = document.getElementById('buyBtn');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsPanel = document.getElementById('settingsPanel');
+    const statusEl = document.getElementById('status');
+    const minHintEl = document.getElementById('minHint');
+    const maxHintEl = document.getElementById('maxHint');
+    const triesEl = document.getElementById('tries');
+    const scoreEl = document.getElementById('score');
+    const buyCountView = document.getElementById('buyCountView');
+    const restartBtn = document.getElementById('restartBtn');
+    const guessesEl = document.getElementById('guesses');
+    const guessCountRight = document.getElementById('guessCountRight');
+    const bonusInput = document.getElementById('bonusInput');
+    const gameArea = document.getElementById('gameArea');
+
+    // شروع بازی
+    startGame();
+
+    // رویدادها
+    guessBtn.addEventListener('click', onGuess);
+    guessInput.addEventListener('keydown', e => { if (e.key === 'Enter') onGuess(); });
+    buyBtn.addEventListener('click', onBuyHeart);
+    settingsBtn.addEventListener('click', () => {
+      settingsPanel.style.display = (settingsPanel.style.display === 'none' || settingsPanel.style.display === '') ? 'block' : 'none';
+    });
+    bonusInput.addEventListener('input', () => {
+      gameArea.style.background = bonusInput.value.trim().toLowerCase() === 'parsa' ? 'red' : 'var(--card)';
+    });
+    restartBtn.addEventListener('click', startGame);
+
+    // توابع اصلی
+    function startGame(){
+      target = randInt(1, MAX);
+      lives = START_LIVES;
+      tries = 0;
+      minHint = 1; maxHint = MAX;
+      finished = false;
+      buyCount = 0;
+      score = 0;
+      guessesEl.innerHTML = '';
+      guessInput.value = '';
+      restartBtn.style.display = 'none';
+      buyBtn.disabled = false;
+      renderHearts();
+      updateHUD();
+      setStatus('شروع کنیم! یک عدد حدس بزن 🚀');
+    }
+
+    function onGuess(){
+      if(finished) return;
+
+      const val = Number(guessInput.value);
+      if(!Number.isInteger(val) || val < 1 || val > MAX){
+        score -= 5;
+        setStatus('🟨 کارت زرد! عدد باید بین 1 تا 2500 باشه.', 'warn');
+        guessInput.value = '';
+        return;
+      }
+
+      tries++;
+      addGuessToList(val);
+      guessInput.value = ''; // پاک کردن عدد قبلی
+
+      if(val === target){
+        finished = true;
+        score += 50;
+        setStatus(`🎉 بردی! عدد درست ${target} بود. امتیاز نهایی: ${score}`, 'good');
+        restartBtn.style.display = 'block';
+        return;
+      }
+
+      lives--;
+      renderHearts();
+
+      if(val < target){
+        minHint = Math.max(minHint, val + 1);
+        setStatus('کم گفتی 👇 عدد بزرگ‌تره.', 'bad');
+      } else {
+        maxHint = Math.min(maxHint, val - 1);
+        setStatus('زیاد گفتی 👆 عدد کوچک‌تره.', 'bad');
+      }
+
+      if(lives <= 0){
+        finished = true;
+        score = Math.max(score - 10, 0);
+        setStatus(`😔 باختی! عدد درست ${target} بود. امتیاز نهایی: ${score}`, 'bad');
+        restartBtn.style.display = 'block';
+      }
+
+      updateHUD();
+    }
+
+    function onBuyHeart(){
+      if(finished) return;
+      if(buyCount >= 2){
+        setStatus('❌ خرید قلب محدود است (۲ بار).', 'bad');
+        buyBtn.disabled = true;
+        return;
+      }
+      lives += 1;
+      buyCount += 1;
+      renderHearts();
+      setStatus('💖 یک قلب اضافه شد!');
+      updateHUD();
+    }
+
+    // نمایش قلب‌ها (۱۱ قلب شروع + قلب‌های اضافه)
+    function renderHearts(){
+      heartsEl.innerHTML = '';
+      for(let i = 0; i < START_LIVES; i++){
+        const span = document.createElement('span');
+        span.className = 'heart' + (i < START_LIVES - lives ? ' dead' : '');
+        span.textContent = '❤️';
+        heartsEl.appendChild(span);
+      }
+      if(lives > START_LIVES){
+        for(let i = START_LIVES; i < lives; i++){
+          const span = document.createElement('span');
+          span.className = 'heart';
+          span.textContent = '💖';
+          heartsEl.appendChild(span);
+        }
+      }
+    }
+
+    function addGuessToList(val){
+      const li = document.createElement('li');
+      li.textContent = val;
+      guessesEl.appendChild(li);
+      guessCountRight.textContent = guessesEl.children.length;
+    }
+
+    function updateHUD(){
+      minHintEl.textContent = minHint;
+      maxHintEl.textContent = maxHint;
+      triesEl.textContent = tries;
+      scoreEl.textContent = score;
+      buyCountView.textContent = `${buyCount}/2`;
+    }
+
+    function setStatus(msg, type){
+      statusEl.textContent = msg;
+      statusEl.className = 'status';
+      if(type === 'good') statusEl.classList.add('good');
+      else if(type === 'bad') statusEl.classList.add('bad');
+      else if(type === 'warn') statusEl.classList.add('warn');
+    }
+
+    function randInt(min, max){
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+  </script>
+</body>
+</html>
